@@ -1,0 +1,1394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <meta name="description" content="University Grade Calculator - Offline PWA">
+  <title>University Grade Calculator</title>
+  <style>
+    /* reset & base */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: #000;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      user-select: none;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    }
+
+    /* SPLASH SCREEN */
+    #splash {
+      position: fixed;
+      inset: 0;
+      background: #000;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      transition: opacity 0.4s ease;
+      pointer-events: none;
+    }
+
+    #splash.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .splash-logo {
+      width: 100px;
+      height: 100px;
+      background: #ff9100;
+      border-radius: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 54px;
+      font-weight: 700;
+      color: #fff;
+      box-shadow: 0 0 50px rgba(255, 145, 0, 0.4);
+      margin-bottom: 28px;
+    }
+
+    .splash-title {
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      color: #fff;
+      text-align: center;
+      padding: 0 24px;
+      line-height: 1.3;
+    }
+
+    .splash-sub {
+      color: #ff9100;
+      font-size: 14px;
+      margin-top: 8px;
+      font-weight: 500;
+      letter-spacing: 1px;
+    }
+
+    /* MAIN APP */
+    #app {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      opacity: 0;
+      transition: opacity 0.3s ease 0.1s;
+    }
+
+    #app.visible {
+      opacity: 1;
+    }
+
+    /* CONTENT AREA */
+    #content {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 0 16px 16px;
+      scroll-behavior: smooth;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    /* BOTTOM NAV */
+    #nav {
+      display: flex;
+      background: #0a0a0a;
+      border-top: 1px solid #1c1c1c;
+      padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+      justify-content: space-around;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .nav-btn {
+      background: none;
+      border: none;
+      color: #8a8a8a;
+      font-size: 10px;
+      font-weight: 500;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.15s;
+      flex: 1;
+      max-width: 80px;
+      letter-spacing: 0.2px;
+      font-family: inherit;
+    }
+
+    .nav-btn .icon {
+      font-size: 20px;
+      line-height: 1;
+    }
+
+    .nav-btn.active {
+      color: #ff9100;
+    }
+
+    .nav-btn:active {
+      background: #1a1a1a;
+    }
+
+    /* SECTIONS */
+    .section {
+      display: none;
+      padding-top: 16px;
+    }
+
+    .section.active {
+      display: block;
+    }
+
+    /* CALCULATOR */
+    .calc-display {
+      background: #000;
+      padding: 20px 8px 12px;
+      text-align: right;
+      font-size: 68px;
+      font-weight: 300;
+      line-height: 1.1;
+      letter-spacing: -1px;
+      color: #fff;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-height: 100px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: flex-end;
+      transition: font-size 0.1s;
+    }
+
+    .calc-display.small {
+      font-size: 48px;
+    }
+
+    .calc-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      padding: 8px 0 16px;
+    }
+
+    .calc-btn {
+      aspect-ratio: 1 / 1;
+      border-radius: 50%;
+      border: none;
+      font-size: 26px;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.1s;
+      font-family: inherit;
+      background: #333;
+      color: #fff;
+      -webkit-user-select: none;
+      user-select: none;
+      padding: 0;
+    }
+
+    .calc-btn:active {
+      filter: brightness(1.4);
+    }
+
+    .calc-btn.func {
+      background: #a5a5a5;
+      color: #000;
+      font-size: 24px;
+      font-weight: 600;
+    }
+
+    .calc-btn.op {
+      background: #ff9100;
+      color: #fff;
+      font-size: 30px;
+      font-weight: 400;
+    }
+
+    .calc-btn.zero {
+      grid-column: span 2;
+      aspect-ratio: auto;
+      border-radius: 50px;
+      justify-content: flex-start;
+      padding-left: 28px;
+      font-size: 26px;
+    }
+
+    /* GRADES & FORMS */
+    .card {
+      background: #111;
+      border-radius: 18px;
+      padding: 18px 16px;
+      margin-bottom: 14px;
+      border: 1px solid #1e1e1e;
+    }
+
+    .card h3 {
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 14px;
+      color: #ff9100;
+      letter-spacing: 0.3px;
+    }
+
+    .field-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .field-row label {
+      flex: 1 1 100%;
+      font-size: 13px;
+      color: #b0b0b0;
+      margin-bottom: 2px;
+      font-weight: 500;
+    }
+
+    .field-row input {
+      flex: 1 1 0;
+      min-width: 0;
+      background: #1c1c1c;
+      border: 1px solid #2a2a2a;
+      border-radius: 12px;
+      padding: 12px 14px;
+      color: #fff;
+      font-size: 16px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s;
+      -webkit-appearance: none;
+    }
+
+    .field-row input:focus {
+      border-color: #ff9100;
+    }
+
+    .field-row input::placeholder {
+      color: #555;
+    }
+
+    .field-row .input-label {
+      font-size: 11px;
+      color: #666;
+      margin-top: 2px;
+      flex: 1 1 100%;
+      padding-left: 2px;
+    }
+
+    .btn {
+      background: #ff9100;
+      color: #000;
+      border: none;
+      border-radius: 14px;
+      padding: 15px 20px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      width: 100%;
+      transition: all 0.15s;
+      font-family: inherit;
+      letter-spacing: 0.3px;
+      -webkit-user-select: none;
+      user-select: none;
+      touch-action: manipulation;
+    }
+
+    .btn:active {
+      filter: brightness(0.85);
+    }
+
+    .btn.secondary {
+      background: #222;
+      color: #fff;
+      border: 1px solid #333;
+    }
+
+    .btn.danger {
+      background: #331111;
+      color: #ff5555;
+      border: 1px solid #442222;
+    }
+
+    .btn.small {
+      padding: 10px 14px;
+      font-size: 13px;
+      border-radius: 10px;
+      width: auto;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn-row .btn {
+      flex: 1;
+      min-width: 100px;
+    }
+
+    /* RESULTS */
+    .result-box {
+      background: #0a0a0a;
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-top: 14px;
+      border: 1px solid #1e1e1e;
+    }
+
+    .result-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 0;
+      font-size: 14px;
+      color: #ccc;
+      border-bottom: 1px solid #1a1a1a;
+    }
+
+    .result-row:last-child {
+      border-bottom: none;
+    }
+
+    .result-row .label {
+      color: #999;
+      font-size: 13px;
+    }
+
+    .result-row .value {
+      font-weight: 600;
+      color: #fff;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .result-row .value.highlight {
+      color: #ff9100;
+      font-size: 18px;
+    }
+
+    .result-row .value.danger {
+      color: #ff5555;
+    }
+
+    .result-row .value.success {
+      color: #4cd964;
+    }
+
+    .target-chips {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin: 10px 0 14px;
+    }
+
+    .chip {
+      background: #1c1c1c;
+      border: 1px solid #2a2a2a;
+      color: #ccc;
+      padding: 10px 16px;
+      border-radius: 20px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s;
+      font-family: inherit;
+      touch-action: manipulation;
+    }
+
+    .chip.active {
+      background: #ff9100;
+      color: #000;
+      border-color: #ff9100;
+      font-weight: 600;
+    }
+
+    .chip:active {
+      filter: brightness(0.8);
+    }
+
+    /* COURSE LIST */
+    .course-item {
+      background: #111;
+      border: 1px solid #1e1e1e;
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 10px;
+    }
+
+    .course-item-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 6px;
+    }
+
+    .course-item-name {
+      font-size: 16px;
+      font-weight: 600;
+      color: #fff;
+      flex: 1;
+    }
+
+    .course-item-mark {
+      font-size: 22px;
+      font-weight: 700;
+      color: #ff9100;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .course-item-detail {
+      font-size: 12px;
+      color: #888;
+      line-height: 1.5;
+    }
+
+    .course-item-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: #555;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .empty-state .big {
+      font-size: 40px;
+      margin-bottom: 12px;
+      opacity: 0.5;
+    }
+
+    /* SETTINGS */
+    .setting-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 0;
+      border-bottom: 1px solid #1a1a1a;
+      font-size: 14px;
+      color: #ccc;
+    }
+
+    .setting-row:last-child {
+      border-bottom: none;
+    }
+
+    .setting-row .val {
+      color: #ff9100;
+      font-weight: 500;
+    }
+
+    /* TOAST */
+    #toast {
+      position: fixed;
+      bottom: 90px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #222;
+      color: #fff;
+      padding: 12px 22px;
+      border-radius: 30px;
+      font-size: 14px;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.3s;
+      z-index: 1000;
+      max-width: 90vw;
+      text-align: center;
+      border: 1px solid #333;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* UTILS */
+    .mt {
+      margin-top: 14px;
+    }
+
+    .mb {
+      margin-bottom: 14px;
+    }
+
+    .text-center {
+      text-align: center;
+    }
+
+    .text-orange {
+      color: #ff9100;
+    }
+
+    .text-sm {
+      font-size: 12px;
+      color: #777;
+      line-height: 1.5;
+    }
+
+    .divider {
+      height: 1px;
+      background: #1e1e1e;
+      margin: 14px 0;
+    }
+
+    .avg-badge {
+      background: #111;
+      border: 1px solid #ff9100;
+      border-radius: 16px;
+      padding: 14px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .avg-badge .big-num {
+      font-size: 28px;
+      font-weight: 700;
+      color: #ff9100;
+    }
+
+    .avg-badge .lbl {
+      font-size: 12px;
+      color: #999;
+      margin-top: 2px;
+    }
+
+    /* scrollbar hidden but functional */
+    ::-webkit-scrollbar {
+      width: 0;
+      background: transparent;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- SPLASH SCREEN -->
+  <div id="splash">
+    <div class="splash-logo">UG</div>
+    <div class="splash-title">University Grade Calculator</div>
+    <div class="splash-sub">OFFLINE · PWA</div>
+  </div>
+
+  <!-- MAIN APP -->
+  <div id="app">
+    <div id="content">
+
+      <!-- CALCULATOR SECTION -->
+      <div id="section-calc" class="section active">
+        <div class="calc-display" id="calcDisplay">0</div>
+        <div class="calc-grid">
+          <button class="calc-btn func" data-action="clear">AC</button>
+          <button class="calc-btn func" data-action="sign">+/−</button>
+          <button class="calc-btn func" data-action="percent">%</button>
+          <button class="calc-btn op" data-op="÷">÷</button>
+
+          <button class="calc-btn" data-num="7">7</button>
+          <button class="calc-btn" data-num="8">8</button>
+          <button class="calc-btn" data-num="9">9</button>
+          <button class="calc-btn op" data-op="×">×</button>
+
+          <button class="calc-btn" data-num="4">4</button>
+          <button class="calc-btn" data-num="5">5</button>
+          <button class="calc-btn" data-num="6">6</button>
+          <button class="calc-btn op" data-op="−">−</button>
+
+          <button class="calc-btn" data-num="1">1</button>
+          <button class="calc-btn" data-num="2">2</button>
+          <button class="calc-btn" data-num="3">3</button>
+          <button class="calc-btn op" data-op="+">+</button>
+
+          <button class="calc-btn zero" data-num="0">0</button>
+          <button class="calc-btn" data-num=".">.</button>
+          <button class="calc-btn op" data-action="equals">=</button>
+        </div>
+      </div>
+
+      <!-- GRADES SECTION -->
+      <div id="section-grades" class="section">
+        <div class="card">
+          <h3>COURSE ASSESSMENT</h3>
+          <div class="field-row">
+            <label>Course Name (optional)</label>
+            <input type="text" id="gCourseName" placeholder="e.g. Computer Science 101" maxlength="60">
+          </div>
+          <div class="field-row">
+            <label>Test 1 (20%)</label>
+            <input type="number" id="gT1Obtained" placeholder="Marks obtained" min="0" step="any" inputmode="decimal">
+            <input type="number" id="gT1Total" placeholder="Total marks" min="0.01" step="any" inputmode="decimal" value="50">
+            <div class="input-label">Out of</div>
+          </div>
+          <div class="field-row">
+            <label>Test 2 (20%)</label>
+            <input type="number" id="gT2Obtained" placeholder="Marks obtained" min="0" step="any" inputmode="decimal">
+            <input type="number" id="gT2Total" placeholder="Total marks" min="0.01" step="any" inputmode="decimal" value="50">
+            <div class="input-label">Out of</div>
+          </div>
+          <div class="field-row">
+            <label>End-of-Semester Exam (60%)</label>
+            <input type="number" id="gExamObtained" placeholder="Marks obtained" min="0" step="any" inputmode="decimal">
+            <input type="number" id="gExamTotal" placeholder="Total marks" min="0.01" step="any" inputmode="decimal" value="100">
+            <div class="input-label">Out of</div>
+          </div>
+          <button class="btn mt" id="btnCalculateGrade">CALCULATE GRADE</button>
+          <div class="result-box" id="gradeResultBox" style="display:none;">
+            <div class="result-row">
+              <span class="label">Test 1 contribution</span>
+              <span class="value" id="rT1Contrib">—</span>
+            </div>
+            <div class="result-row">
+              <span class="label">Test 2 contribution</span>
+              <span class="value" id="rT2Contrib">—</span>
+            </div>
+            <div class="result-row">
+              <span class="label">Exam contribution</span>
+              <span class="value" id="rExamContrib">—</span>
+            </div>
+            <div class="result-row">
+              <span class="label">Total weighted marks</span>
+              <span class="value" id="rTotalWeighted">—</span>
+            </div>
+            <div class="result-row">
+              <span class="label">Final overall percentage</span>
+              <span class="value highlight" id="rOverallPct">—</span>
+            </div>
+            <div class="btn-row">
+              <button class="btn small secondary" id="btnSaveCourse">Save Course</button>
+              <button class="btn small danger" id="btnClearGrade">Clear</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- EXAM TARGET SECTION -->
+      <div id="section-target" class="section">
+        <div class="card">
+          <h3>EXAM TARGET CALCULATOR</h3>
+          <div class="field-row">
+            <label>Test 1</label>
+            <input type="number" id="tT1Obtained" placeholder="Marks obtained" min="0" step="any" inputmode="decimal">
+            <input type="number" id="tT1Total" placeholder="Total" min="0.01" step="any" inputmode="decimal" value="50">
+            <div class="input-label">Out of</div>
+          </div>
+          <div class="field-row">
+            <label>Test 2</label>
+            <input type="number" id="tT2Obtained" placeholder="Marks obtained" min="0" step="any" inputmode="decimal">
+            <input type="number" id="tT2Total" placeholder="Total" min="0.01" step="any" inputmode="decimal" value="50">
+            <div class="input-label">Out of</div>
+          </div>
+          <div class="field-row">
+            <label>Desired Overall Percentage</label>
+            <input type="number" id="tTargetPct" placeholder="e.g. 75" min="0" max="100" step="any" inputmode="decimal" value="75">
+            <div class="input-label">%</div>
+          </div>
+          <div class="target-chips" id="targetChips">
+            <button class="chip active" data-target="75">75%</button>
+            <button class="chip" data-target="80">80%</button>
+            <button class="chip" data-target="85">85%</button>
+            <button class="chip" data-target="90">90%</button>
+          </div>
+          <button class="btn" id="btnCalcTarget">CALCULATE EXAM TARGET</button>
+          <div class="result-box" id="targetResultBox" style="display:none;">
+            <div class="result-row">
+              <span class="label">Accumulated test marks</span>
+              <span class="value" id="tAccumulated">—</span>
+            </div>
+            <div class="result-row">
+              <span class="label">Remaining marks required</span>
+              <span class="value" id="tRemaining">—</span>
+            </div>
+            <div class="result-row">
+              <span class="label">Exam percentage needed</span>
+              <span class="value highlight" id="tExamPct">—</span>
+            </div>
+            <div class="result-row">
+              <span class="label">Target achievable?</span>
+              <span class="value" id="tAchievable">—</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MY COURSES SECTION -->
+      <div id="section-courses" class="section">
+        <div class="avg-badge" id="avgBadge" style="display:none;">
+          <div>
+            <div class="big-num" id="avgNum">—</div>
+            <div class="lbl">Average across courses</div>
+          </div>
+          <div style="text-align:right;">
+            <div class="big-num" id="courseCount" style="font-size:16px;color:#fff;">0</div>
+            <div class="lbl">courses</div>
+          </div>
+        </div>
+        <div id="courseList"></div>
+        <div id="courseEmpty" class="empty-state">
+          <div class="big">📚</div>
+          <div>No saved courses yet.<br>Calculate a grade and tap <b>Save Course</b>.</div>
+        </div>
+      </div>
+
+      <!-- SETTINGS SECTION -->
+      <div id="section-settings" class="section">
+        <div class="card">
+          <h3>ABOUT</h3>
+          <div class="setting-row">
+            <span>Application</span>
+            <span class="val">Grade Calc</span>
+          </div>
+          <div class="setting-row">
+            <span>Version</span>
+            <span class="val">1.0.0</span>
+          </div>
+          <div class="setting-row">
+            <span>Mode</span>
+            <span class="val">Offline PWA</span>
+          </div>
+          <div class="setting-row">
+            <span>Storage</span>
+            <span class="val">localStorage</span>
+          </div>
+        </div>
+        <div class="card">
+          <h3>DATA MANAGEMENT</h3>
+          <button class="btn danger" id="btnClearAllData">DELETE ALL SAVED DATA</button>
+          <div class="text-sm mt">
+            This will remove all saved courses from this device. This action cannot be undone.
+          </div>
+        </div>
+        <div class="card">
+          <h3>ACADEMIC INFO</h3>
+          <div class="text-sm">
+            Assessment weighting: Test 1 (20%), Test 2 (20%), Exam (60%).<br><br>
+            The average shown across courses is a simple arithmetic mean of final course percentages. It is <b>not</b> a credit-weighted GPA.
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- BOTTOM NAVIGATION -->
+    <nav id="nav">
+      <button class="nav-btn active" data-section="calc">
+        <span class="icon">🔢</span>
+        <span>Calc</span>
+      </button>
+      <button class="nav-btn" data-section="grades">
+        <span class="icon">📊</span>
+        <span>Grades</span>
+      </button>
+      <button class="nav-btn" data-section="target">
+        <span class="icon">🎯</span>
+        <span>Target</span>
+      </button>
+      <button class="nav-btn" data-section="courses">
+        <span class="icon">📚</span>
+        <span>Courses</span>
+      </button>
+      <button class="nav-btn" data-section="settings">
+        <span class="icon">⚙️</span>
+        <span>Settings</span>
+      </button>
+    </nav>
+  </div>
+
+  <div id="toast"></div>
+
+  <script>
+    (function() {
+      'use strict';
+
+      // ============================================================
+      // 1. SPLASH SCREEN (exactly 3 seconds)
+      // ============================================================
+      const splash = document.getElementById('splash');
+      const app = document.getElementById('app');
+
+      setTimeout(() => {
+        splash.classList.add('hidden');
+        app.classList.add('visible');
+        setTimeout(() => { splash.style.display = 'none'; }, 500);
+      }, 3000);
+
+      // ============================================================
+      // 2. NAVIGATION
+      // ============================================================
+      const navBtns = document.querySelectorAll('.nav-btn');
+      const sections = {
+        calc: document.getElementById('section-calc'),
+        grades: document.getElementById('section-grades'),
+        target: document.getElementById('section-target'),
+        courses: document.getElementById('section-courses'),
+        settings: document.getElementById('section-settings'),
+      };
+
+      function switchSection(name) {
+        Object.keys(sections).forEach(k => {
+          sections[k].classList.toggle('active', k === name);
+        });
+        navBtns.forEach(b => {
+          b.classList.toggle('active', b.dataset.section === name);
+        });
+        if (name === 'courses') renderCourseList();
+      }
+
+      navBtns.forEach(btn => {
+        btn.addEventListener('click', () => switchSection(btn.dataset.section));
+      });
+
+      // ============================================================
+      // 3. TOAST
+      // ============================================================
+      const toastEl = document.getElementById('toast');
+      let toastTimer;
+      function toast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+      }
+
+      // ============================================================
+      // 4. CALCULATOR ENGINE
+      // ============================================================
+      const calcDisplay = document.getElementById('calcDisplay');
+      let calcState = {
+        current: '0',
+        previous: null,
+        operator: null,
+        resetNext: false,
+        lastOperand: null,
+        lastOperator: null,
+      };
+
+      const MAX_DIGITS = 12;
+
+      function updateCalcDisplay() {
+        let txt = calcState.current;
+        if (txt.length > MAX_DIGITS) {
+          calcDisplay.classList.add('small');
+        } else {
+          calcDisplay.classList.remove('small');
+        }
+        // Format display for readability (optional thousands separators for integers)
+        calcDisplay.textContent = txt;
+      }
+
+      function inputNumber(num) {
+        if (calcState.resetNext) {
+          calcState.current = '0';
+          calcState.resetNext = false;
+        }
+        if (num === '.') {
+          if (!calcState.current.includes('.')) {
+            calcState.current += '.';
+          }
+          updateCalcDisplay();
+          return;
+        }
+        if (calcState.current === '0' && num !== '.') {
+          calcState.current = num;
+        } else {
+          if (calcState.current.replace(/[-.]/g, '').length >= MAX_DIGITS) return;
+          calcState.current += num;
+        }
+        updateCalcDisplay();
+      }
+
+      function clearAll() {
+        calcState = {
+          current: '0',
+          previous: null,
+          operator: null,
+          resetNext: false,
+          lastOperand: null,
+          lastOperator: null,
+        };
+        updateCalcDisplay();
+      }
+
+      function toggleSign() {
+        if (calcState.current === '0') return;
+        if (calcState.current.startsWith('-')) {
+          calcState.current = calcState.current.slice(1);
+        } else {
+          calcState.current = '-' + calcState.current;
+        }
+        updateCalcDisplay();
+      }
+
+      function percent() {
+        let val = parseFloat(calcState.current) || 0;
+        calcState.current = String(val / 100);
+        updateCalcDisplay();
+      }
+
+      function compute(a, b, op) {
+        switch (op) {
+          case '+': return a + b;
+          case '−': return a - b;
+          case '×': return a * b;
+          case '÷':
+            if (b === 0) return null; // division by zero
+            return a / b;
+          default: return b;
+        }
+      }
+
+      function setOperator(op) {
+        const cur = parseFloat(calcState.current) || 0;
+
+        if (calcState.operator !== null && !calcState.resetNext) {
+          // chain operation
+          const result = compute(calcState.previous, cur, calcState.operator);
+          if (result === null) {
+            calcDisplay.textContent = 'Error';
+            calcState = { current: '0', previous: null, operator: null, resetNext: true, lastOperand: null, lastOperator: null };
+            return;
+          }
+          calcState.current = String(roundResult(result));
+          calcState.previous = result;
+        } else {
+          calcState.previous = cur;
+        }
+        calcState.operator = op;
+        calcState.resetNext = true;
+        updateCalcDisplay();
+      }
+
+      function roundResult(n) {
+        if (!isFinite(n)) return n;
+        return Math.round(n * 1e10) / 1e10;
+      }
+
+      function equals() {
+        const cur = parseFloat(calcState.current) || 0;
+        if (calcState.operator !== null && calcState.previous !== null) {
+          const result = compute(calcState.previous, cur, calcState.operator);
+          if (result === null) {
+            calcDisplay.textContent = 'Error';
+            calcState = { current: '0', previous: null, operator: null, resetNext: true, lastOperand: cur, lastOperator: calcState.operator };
+            return;
+          }
+          calcState.lastOperator = calcState.operator;
+          calcState.lastOperand = cur;
+          calcState.current = String(roundResult(result));
+          calcState.previous = null;
+          calcState.operator = null;
+          calcState.resetNext = true;
+        } else if (calcState.lastOperator && calcState.lastOperand !== null) {
+          // repeat last operation
+          const result = compute(cur, calcState.lastOperand, calcState.lastOperator);
+          if (result === null) {
+            calcDisplay.textContent = 'Error';
+            calcState = { current: '0', previous: null, operator: null, resetNext: true, lastOperand: null, lastOperator: null };
+            return;
+          }
+          calcState.current = String(roundResult(result));
+          calcState.resetNext = true;
+        }
+        updateCalcDisplay();
+      }
+
+      // Calculator event delegation
+      document.querySelector('.calc-grid').addEventListener('click', (e) => {
+        const btn = e.target.closest('.calc-btn');
+        if (!btn) return;
+
+        if (btn.dataset.num !== undefined) {
+          inputNumber(btn.dataset.num);
+          return;
+        }
+        if (btn.dataset.op) {
+          setOperator(btn.dataset.op);
+          return;
+        }
+        const action = btn.dataset.action;
+        if (action === 'clear') clearAll();
+        else if (action === 'sign') toggleSign();
+        else if (action === 'percent') percent();
+        else if (action === 'equals') equals();
+      });
+
+      updateCalcDisplay();
+
+      // ============================================================
+      // 5. GRADES CALCULATOR
+      // ============================================================
+      const gCourseName = document.getElementById('gCourseName');
+      const gT1Obtained = document.getElementById('gT1Obtained');
+      const gT1Total = document.getElementById('gT1Total');
+      const gT2Obtained = document.getElementById('gT2Obtained');
+      const gT2Total = document.getElementById('gT2Total');
+      const gExamObtained = document.getElementById('gExamObtained');
+      const gExamTotal = document.getElementById('gExamTotal');
+      const gradeResultBox = document.getElementById('gradeResultBox');
+      const rT1Contrib = document.getElementById('rT1Contrib');
+      const rT2Contrib = document.getElementById('rT2Contrib');
+      const rExamContrib = document.getElementById('rExamContrib');
+      const rTotalWeighted = document.getElementById('rTotalWeighted');
+      const rOverallPct = document.getElementById('rOverallPct');
+
+      let lastGradeResult = null;
+
+      function numOrNull(el) {
+        const v = el.value.trim();
+        if (v === '') return null;
+        const n = parseFloat(v);
+        return isNaN(n) ? null : n;
+      }
+
+      function validateMarks(obtained, total, label) {
+        if (obtained === null || total === null) {
+          toast(`Please fill ${label} marks and total.`);
+          return false;
+        }
+        if (total <= 0) {
+          toast(`${label} total must be greater than 0.`);
+          return false;
+        }
+        if (obtained < 0) {
+          toast(`${label} obtained marks cannot be negative.`);
+          return false;
+        }
+        if (obtained > total) {
+          toast(`${label} obtained marks cannot exceed total (${obtained} > ${total}).`);
+          return false;
+        }
+        return true;
+      }
+
+      document.getElementById('btnCalculateGrade').addEventListener('click', () => {
+        const t1o = numOrNull(gT1Obtained);
+        const t1t = numOrNull(gT1Total);
+        const t2o = numOrNull(gT2Obtained);
+        const t2t = numOrNull(gT2Total);
+        const eo = numOrNull(gExamObtained);
+        const et = numOrNull(gExamTotal);
+
+        if (!validateMarks(t1o, t1t, 'Test 1')) return;
+        if (!validateMarks(t2o, t2t, 'Test 2')) return;
+        if (!validateMarks(eo, et, 'Exam')) return;
+
+        const t1pct = (t1o / t1t) * 100;
+        const t2pct = (t2o / t2t) * 100;
+        const examPct = (eo / et) * 100;
+
+        const t1Contrib = (t1o / t1t) * 20;
+        const t2Contrib = (t2o / t2t) * 20;
+        const examContrib = (eo / et) * 60;
+
+        const totalWeighted = t1Contrib + t2Contrib + examContrib;
+        const overallPct = totalWeighted; // since out of 100
+
+        rT1Contrib.textContent = `${t1Contrib.toFixed(2)} / 20 (${t1pct.toFixed(1)}%)`;
+        rT2Contrib.textContent = `${t2Contrib.toFixed(2)} / 20 (${t2pct.toFixed(1)}%)`;
+        rExamContrib.textContent = `${examContrib.toFixed(2)} / 60 (${examPct.toFixed(1)}%)`;
+        rTotalWeighted.textContent = `${totalWeighted.toFixed(2)} / 100`;
+        rOverallPct.textContent = `${overallPct.toFixed(2)}%`;
+
+        gradeResultBox.style.display = 'block';
+
+        lastGradeResult = {
+          name: gCourseName.value.trim() || 'Unnamed Course',
+          t1o, t1t, t2o, t2t, eo, et,
+          t1Contrib: +t1Contrib.toFixed(2),
+          t2Contrib: +t2Contrib.toFixed(2),
+          examContrib: +examContrib.toFixed(2),
+          totalWeighted: +totalWeighted.toFixed(2),
+          overallPct: +overallPct.toFixed(2),
+          timestamp: Date.now(),
+        };
+
+        toast('Grade calculated');
+      });
+
+      document.getElementById('btnClearGrade').addEventListener('click', () => {
+        gCourseName.value = '';
+        gT1Obtained.value = '';
+        gT2Obtained.value = '';
+        gExamObtained.value = '';
+        gradeResultBox.style.display = 'none';
+        lastGradeResult = null;
+      });
+
+      // ============================================================
+      // 6. SAVE COURSE (localStorage)
+      // ============================================================
+      const STORAGE_KEY = 'ugc_saved_courses';
+
+      function loadCourses() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return [];
+          const arr = JSON.parse(raw);
+          return Array.isArray(arr) ? arr : [];
+        } catch { return []; }
+      }
+
+      function persistCourses(courses) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(courses));
+      }
+
+      document.getElementById('btnSaveCourse').addEventListener('click', () => {
+        if (!lastGradeResult) {
+          toast('Calculate a grade first.');
+          return;
+        }
+        const courses = loadCourses();
+        const course = {
+          id: 'c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          name: lastGradeResult.name,
+          t1o: lastGradeResult.t1o,
+          t1t: lastGradeResult.t1t,
+          t2o: lastGradeResult.t2o,
+          t2t: lastGradeResult.t2t,
+          eo: lastGradeResult.eo,
+          et: lastGradeResult.et,
+          totalWeighted: lastGradeResult.totalWeighted,
+          overallPct: lastGradeResult.overallPct,
+          timestamp: Date.now(),
+        };
+        courses.push(course);
+        persistCourses(courses);
+        toast(`Saved: ${course.name}`);
+        renderCourseList();
+      });
+
+      // ============================================================
+      // 7. EXAM TARGET CALCULATOR
+      // ============================================================
+      const tT1Obtained = document.getElementById('tT1Obtained');
+      const tT1Total = document.getElementById('tT1Total');
+      const tT2Obtained = document.getElementById('tT2Obtained');
+      const tT2Total = document.getElementById('tT2Total');
+      const tTargetPct = document.getElementById('tTargetPct');
+      const targetResultBox = document.getElementById('targetResultBox');
+      const tAccumulated = document.getElementById('tAccumulated');
+      const tRemaining = document.getElementById('tRemaining');
+      const tExamPct = document.getElementById('tExamPct');
+      const tAchievable = document.getElementById('tAchievable');
+
+      // Target chips
+      document.getElementById('targetChips').addEventListener('click', (e) => {
+        const chip = e.target.closest('.chip');
+        if (!chip) return;
+        document.querySelectorAll('#targetChips .chip').forEach(c => c.classList.remove('active'));
+        chip.classList.add('active');
+        tTargetPct.value = chip.dataset.target;
+      });
+
+      document.getElementById('btnCalcTarget').addEventListener('click', () => {
+        const t1o = numOrNull(tT1Obtained);
+        const t1t = numOrNull(tT1Total);
+        const t2o = numOrNull(tT2Obtained);
+        const t2t = numOrNull(tT2Total);
+        const target = numOrNull(tTargetPct);
+
+        if (!validateMarks(t1o, t1t, 'Test 1')) return;
+        if (!validateMarks(t2o, t2t, 'Test 2')) return;
+        if (target === null || target < 0 || target > 100) {
+          toast('Desired overall percentage must be between 0 and 100.');
+          return;
+        }
+
+        const t1Contrib = (t1o / t1t) * 20;
+        const t2Contrib = (t2o / t2t) * 20;
+        const accumulated = t1Contrib + t2Contrib;
+
+        const remainingMarks = target - accumulated; // out of 100 scale (60 from exam)
+        const examPctNeeded = remainingMarks / 0.60;
+
+        tAccumulated.textContent = `${accumulated.toFixed(2)} / 40`;
+        tRemaining.textContent = `${remainingMarks.toFixed(2)} / 60`;
+        tExamPct.textContent = `${examPctNeeded.toFixed(2)}%`;
+
+        let achievable = true;
+        let achievableMsg = 'Yes';
+        if (examPctNeeded > 100) {
+          achievable = false;
+          achievableMsg = 'No — requires >100%';
+        } else if (examPctNeeded < 0) {
+          achievable = true;
+          achievableMsg = 'Yes — already achieved';
+        } else if (examPctNeeded <= 100) {
+          achievable = true;
+          achievableMsg = 'Yes';
+        }
+
+        tAchievable.textContent = achievableMsg;
+        tAchievable.className = 'value ' + (achievable ? 'success' : 'danger');
+        targetResultBox.style.display = 'block';
+
+        toast('Target calculated');
+      });
+
+      // ============================================================
+      // 8. MY COURSES LIST
+      // ============================================================
+      const courseListEl = document.getElementById('courseList');
+      const courseEmptyEl = document.getElementById('courseEmpty');
+      const avgBadge = document.getElementById('avgBadge');
+      const avgNum = document.getElementById('avgNum');
+      const courseCount = document.getElementById('courseCount');
+
+      function renderCourseList() {
+        const courses = loadCourses();
+        courseListEl.innerHTML = '';
+
+        if (courses.length === 0) {
+          courseEmptyEl.style.display = 'block';
+          avgBadge.style.display = 'none';
+          return;
+        }
+        courseEmptyEl.style.display = 'none';
+        avgBadge.style.display = 'flex';
+
+        const sum = courses.reduce((acc, c) => acc + c.overallPct, 0);
+        const avg = sum / courses.length;
+        avgNum.textContent = avg.toFixed(1) + '%';
+        courseCount.textContent = courses.length;
+
+        courses.slice().reverse().forEach(course => {
+          const div = document.createElement('div');
+          div.className = 'course-item';
+          div.dataset.id = course.id;
+
+          const dateStr = new Date(course.timestamp).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+
+          div.innerHTML = `
+            <div class="course-item-header">
+              <div class="course-item-name">${escapeHtml(course.name)}</div>
+              <div class="course-item-mark">${course.overallPct.toFixed(1)}%</div>
+            </div>
+            <div class="course-item-detail">
+              T1: ${course.t1o}/${course.t1t} · T2: ${course.t2o}/${course.t2t} · Exam: ${course.eo}/${course.et}<br>
+              Weighted: ${course.totalWeighted.toFixed(1)}/100 · ${dateStr}
+            </div>
+            <div class="course-item-actions">
+              <button class="btn small secondary btn-edit" data-id="${course.id}">Edit</button>
+              <button class="btn small danger btn-delete" data-id="${course.id}">Delete</button>
+            </div>
+          `;
+          courseListEl.appendChild(div);
+        });
+      }
+
+      function escapeHtml(str) {
+        const d = document.createElement('div');
+        d.textContent = str;
+        return d.innerHTML;
+      }
+
+      // Course list event delegation
+      courseListEl.addEventListener('click', (e) => {
+        const editBtn = e.target.closest('.btn-edit');
+        const deleteBtn = e.target.closest('.btn-delete');
+        if (editBtn) {
+          const id = editBtn.dataset.id;
+          const courses = loadCourses();
+          const course = courses.find(c => c.id === id);
+          if (!course) return;
+
+          // Load into grades section
+          gCourseName.value = course.name;
+          gT1Obtained.value = course.t1o;
+          gT1Total.value = course.t1t;
+          gT2Obtained.value = course.t2o;
+          gT2Total.value = course.t2t;
+          gExamObtained.value = course.eo;
+          gExamTotal.value = course.et;
+          gradeResultBox.style.display = 'none';
+          lastGradeResult = null;
+          switchSection('grades');
+          toast('Course loaded into Grades');
+        } else if (deleteBtn) {
+          const id = deleteBtn.dataset.id;
+          if (!confirm('Delete this course?')) return;
+          const courses = loadCourses().filter(c => c.id !== id);
+          persistCourses(courses);
+          renderCourseList();
+          toast('Course deleted');
+        }
+      });
+
+      // ============================================================
+      // 9. SETTINGS — CLEAR ALL DATA
+      // ============================================================
+      document.getElementById('btnClearAllData').addEventListener('click', () => {
+        if (!confirm('Delete ALL saved courses? This cannot be undone.')) return;
+        localStorage.removeItem(STORAGE_KEY);
+        renderCourseList();
+        toast('All saved data deleted');
+      });
+
+      // ============================================================
+      // 10. INITIAL RENDER
+      // ============================================================
+      renderCourseList();
+
+      // ============================================================
+      // 11. PWA SERVICE WORKER (INLINE REGISTRATION)
+      // ============================================================
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('service-worker.js')
+            .then(reg => {
+              console.log('SW registered:', reg.scope);
+            })
+            .catch(err => {
+              console.warn('SW registration failed (expected in some environments):', err);
+            });
+        });
+      }
+
+      // Prevent double-tap zoom on iOS
+      document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
+
+      // Keep display from zooming on input focus (Android)
+      const allInputs = document.querySelectorAll('input');
+      allInputs.forEach(inp => {
+        inp.addEventListener('focus', () => {
+          document.body.style.zoom = '1';
+        });
+      });
+
+    })();
+  </script>
+
+  <!-- Inline webmanifest for convenience (also provided as separate file) -->
+  <link rel="manifest" href='data:application/manifest+json,{"name":"University Grade Calculator","short_name":"Grade Calc","start_url":"./","display":"standalone","background_color":"%23000000","theme_color":"%23000000","orientation":"portrait","icons":[{"src":"icon.svg","sizes":"any","type":"image/svg%2Bxml","purpose":"any"}]}'>
+</body>
+</html>
